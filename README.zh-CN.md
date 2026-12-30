@@ -25,6 +25,14 @@
 - **VS Code**：需要桌面版 VS Code 1.95 或更新版本。从 [Marketplace 安装 Neat CSV](https://marketplace.visualstudio.com/items?itemName=xiaomingio.neat-csv)，然后打开 CSV 或 TSV。必要时使用 **Reopen Editor With → Neat CSV**。也可通过 **Extensions → Install from VSIX…** 安装 VSIX。
 - **Orca**：需要 Orca `>=1.4.248`。运行 `npm run build:orca` 构建后，将 `build/orca/` 目录作为插件加载即可。
 
+## 已知限制（Orca）
+
+截至 **Orca 1.4.326（Plugin API 1.10）**：
+
+- **超大文件**：Orca 的 `sandboxed-ui` 自定义编辑器拿不到本地磁盘路径与流式分块读写权限，宿主会通过 IPC 整份传输文本并限制单文件体积，超大 CSV 会被宿主拦截。几百 MB 级大文件请使用 VS Code 版。
+- **本地磁盘备份历史**：受限于沙箱无磁盘写入权限，Orca 端不提供本地磁盘版本备份目录；会话内支持内存 Undo/Redo。
+- **默认视图切换**：`.csv` / `.tsv` 属于 Orca 内置文本类型，需在标签页视图切换器中手动从 **Source** 切到 **Neat CSV**。
+
 ## 本地开发
 
 需要 Node.js 22 或更新版本及 npm。

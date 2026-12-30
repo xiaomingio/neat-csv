@@ -1727,6 +1727,8 @@ export class CsvGrid {
         ghost = document.createElement('div');
         ghost.className = 'neat-column-drag-ghost';
         ghost.style.width = `${colWidth}px`;
+        ghost.style.maxHeight = `${Math.max(120, Math.round(viewportRect.height))}px`;
+        ghost.style.overflow = 'hidden';
 
         const headerCopy = heading.cloneNode(true) as HTMLElement;
         headerCopy.classList.remove('dragging', 'neat-col-dragging', 'drop-target', 'drop-before', 'drop-after', 'axis-selected', 'frozen');
@@ -1743,9 +1745,8 @@ export class CsvGrid {
         body.className = 'neat-column-drag-ghost-body';
         const visibleCells = [...this.canvas.querySelectorAll<HTMLElement>(`.grid-row [data-col="${col}"]`)]
           .map(cell => ({ cell, rect: cell.getBoundingClientRect() }))
-          .filter(({ rect }) => rect.height > 0 && rect.bottom > viewportRect.top && rect.top < viewportRect.bottom)
-          .sort((a, b) => a.rect.top - b.rect.top)
-          .slice(0, 6);
+          .filter(({ rect }) => rect.height > 0 && rect.bottom > headingRect.bottom && rect.top < viewportRect.bottom)
+          .sort((a, b) => a.rect.top - b.rect.top);
         for (const { cell, rect } of visibleCells) {
           const copy = cell.cloneNode(true) as HTMLElement;
           copy.classList.remove('frozen', 'selected', 'neat-col-dragging', 'clipboard-source', 'clipboard-cut');

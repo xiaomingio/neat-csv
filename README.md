@@ -25,6 +25,14 @@ See the [feature guide and screenshots](MARKETPLACE.md).
 - **VS Code**: Requires desktop VS Code 1.95 or newer. Install [Neat CSV from the Marketplace](https://marketplace.visualstudio.com/items?itemName=xiaomingio.neat-csv), then open a CSV or TSV file. Use **Reopen Editor With → Neat CSV** if needed. You can also install a VSIX using **Extensions → Install from VSIX…**.
 - **Orca**: Requires Orca `>=1.4.248`. Build the plugin with `npm run build:orca`, then load `build/orca/` as a plugin folder in Orca.
 
+## Known Limitations (Orca)
+
+As of **Orca 1.4.326 (Plugin API 1.10)**:
+
+- **Large files**: Orca's `sandboxed-ui` custom editors receive the full document text over IPC without direct filesystem access or chunked streaming, so oversized CSV files are blocked by Orca's host size limit. Use the VS Code extension for multi-hundred-MB CSV files.
+- **Local backup history**: Without filesystem storage access, local disk backup history is unavailable in Orca; Undo/Redo works in memory during the session.
+- **View switcher**: Orca treats built-in text extensions (`.csv`, `.tsv`) as optional views, so switch from **Source** to **Neat CSV** in the tab bar when opening a file.
+
 ## Development
 
 Requires Node.js 22 or newer and npm.
