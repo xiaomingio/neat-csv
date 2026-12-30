@@ -22,6 +22,9 @@
     "vscode:prepublish": "npm run typecheck && npm run build:vscode",
     "package": "npm run package:vscode",
     "package:vscode": "npm run build:vscode && mkdir -p release && cd build/vscode && ../../node_modules/.bin/vsce package --readme-path MARKETPLACE.md --no-dependencies --githubBranch main --out ../../release/",
+    "deploy": "npm run deploy:vscode && npm run deploy:orca",
+    "deploy:vscode": "npm run package:vscode && node -e \"const {execFileSync}=require('node:child_process');const v=require('./package.json').version;execFileSync(process.execPath,['node_modules/@vscode/vsce/vsce','publish','--packagePath','release/neat-csv-'+v+'.vsix'],{stdio:'inherit'})\"",
+    "deploy:orca": "node scripts/publish-orca.mjs",
     "test:ui": "npm run build:vscode && playwright test",
     "screenshots": "npm run build:vscode && node --import tsx scripts/capture-screenshots.ts"
   },
