@@ -236,8 +236,10 @@ if (target === 'all' || target === 'orca') {
       const scopedCss = scopeCss(combinedCss, PLUGIN_SCOPE);
       await rm('build/orca', { recursive: true, force: true });
       await mkdir('build/orca/dist', { recursive: true });
+      await mkdir('build/orca/assets', { recursive: true });
       await Promise.all([
         writeFile('build/orca/orca-plugin.json', `${JSON.stringify(synthesizedManifest, null, 2)}\n`, 'utf8'),
+        copyFile('assets/icon.png', 'build/orca/assets/icon.png'),
         build({ entryPoints: ['src/orca/main.ts'], bundle: true, platform: 'browser', target: 'es2022', format: 'iife', outfile: 'build/orca/dist/grid.js' }),
         writeFile('build/orca/dist/style.css', `${scopedCss}\n\n${orcaCss}`, 'utf8'),
         copyFile('src/orca/index.html', 'build/orca/dist/index.html'),

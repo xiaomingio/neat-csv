@@ -3,6 +3,7 @@
   "id": "neat-csv",
   "publisher": "xiaomingio",
   "name": "Neat CSV",
+  "icon": "assets/icon.png",
   "author": {
     "name": "xiaomingio"
   },
