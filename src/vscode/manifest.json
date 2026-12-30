@@ -1,0 +1,99 @@
+{
+  "publisher": "xiaomingio",
+  "displayName": "Neat CSV - Spreadsheet Editor",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "csv",
+    "tsv",
+    "csv editor",
+    "csv viewer",
+    "spreadsheet",
+    "table",
+    "large files",
+    "filter",
+    "sort",
+    "data",
+    "data editor"
+  ],
+  "icon": "assets/icon.png",
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "csv",
+        "aliases": [
+          "CSV",
+          "Comma-separated values"
+        ],
+        "extensions": [
+          ".csv"
+        ],
+        "mimetypes": [
+          "text/csv"
+        ]
+      },
+      {
+        "id": "tsv",
+        "aliases": [
+          "TSV",
+          "Tab-separated values"
+        ],
+        "extensions": [
+          ".tsv"
+        ],
+        "mimetypes": [
+          "text/tab-separated-values"
+        ]
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "vscode-csv.editor",
+        "displayName": "Neat CSV",
+        "selector": [
+          {
+            "filenamePattern": "*.csv"
+          },
+          {
+            "filenamePattern": "*.tsv"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "vscode-csv.open",
+        "title": "Neat CSV: Open File"
+      }
+    ],
+    "configuration": {
+      "title": "Neat CSV",
+      "properties": {
+        "vscode-csv.backup.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep recovery versions before overwriting CSV files."
+        },
+        "vscode-csv.backup.maxStorageMB": {
+          "type": "number",
+          "default": 500,
+          "minimum": 1,
+          "description": "Maximum disk space in MB for all recovery versions. Oldest versions are removed automatically."
+        },
+        "vscode-csv.backup.largeFileWarningMB": {
+          "type": "number",
+          "default": 50,
+          "minimum": 0,
+          "description": "Ask whether to create a recovery version before overwriting files larger than this size in MB."
+        }
+      }
+    }
+  }
+}

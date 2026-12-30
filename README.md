@@ -4,23 +4,26 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Open large CSV and TSV files quickly in VS Code. Edit in a familiar spreadsheet, or switch to aligned, color-coded text with block editing.
+Open large CSV and TSV files quickly in **VS Code** and **Orca**. Edit in a familiar spreadsheet, or switch to aligned, color-coded text with block editing.
 
 ## Features
 
-- Progressive loading for large files.
-- Cell editing, range and disconnected selections, clipboard actions, and batch fill.
-- Column filters and sorting, pinned rows and columns, drag reordering, and resizing.
+- Progressive loading for large files with automatic column-width fitting on open.
+- Dual-target support: **VS Code** (`build/vscode/`) and **Orca** (`build/orca/`).
+- Streamlined headers that prioritize column names, click-to-select columns, drag (≥5px) to reorder, inline sort button (`Shift+click` for multi-column sorting), and full `⋮` menus (including inline rename and move left/right with zero double-click or right-click required).
+- Centered row numbers with hover `⋮` row menus and a `#` quick-actions menu for the whole table.
+- Floating Find & Replace bar (case sensitivity, whole word, regex, in-cell `<mark>` highlights, and pulse feedback), expanded cell editor (`F2`), three row densities (**Comfort / Compact / Ultra**), and linked selection highlighting.
+- Cell editing, range and disconnected selections, clipboard actions, batch fill, column filters, pinned rows/columns, and resizing.
 - Text mode with column alignment, multiline folding, and multiple cursors.
-- Selection statistics, data checks, and find/replace.
-- Undo/Redo, Save As, view export, and recovery versions.
+- Selection statistics, data checks, Undo/Redo, Save As, view export, and recovery versions.
 - Light/dark themes, English/Simplified Chinese, and guided help.
 
 See the [feature guide and screenshots](MARKETPLACE.md).
 
 ## Install and open
 
-Requires desktop VS Code 1.95 or newer. Install [Neat CSV from the Marketplace](https://marketplace.visualstudio.com/items?itemName=xiaomingio.neat-csv), then open a CSV or TSV file. Use **Reopen Editor With → Neat CSV** if needed. You can also install a VSIX using **Extensions → Install from VSIX…**.
+- **VS Code**: Requires desktop VS Code 1.95 or newer. Install [Neat CSV from the Marketplace](https://marketplace.visualstudio.com/items?itemName=xiaomingio.neat-csv), then open a CSV or TSV file. Use **Reopen Editor With → Neat CSV** if needed. You can also install a VSIX using **Extensions → Install from VSIX…**.
+- **Orca**: Requires Orca `>=1.4.248`. Build the plugin with `npm run build:orca`, then load `build/orca/` as a plugin folder in Orca.
 
 ## Development
 
@@ -30,15 +33,17 @@ Requires Node.js 22 or newer and npm.
 npm ci
 npm run typecheck
 npm test
-npm run build
+npm run build          # builds both build/vscode/ and build/orca/
+npm run build:vscode   # VS Code target only
+npm run build:orca     # Orca target only
 npx playwright install chromium --only-shell
 npm run test:ui
 npm run package
 ```
 
-`src/extension.ts` registers the editor; `src/engine/` handles file indexing, queries, edits, and saves; `src/webview/` implements Table and Text modes. Cross-layer messages are in `src/protocol.ts`. Tests are in `tests/`.
+`src/extension.ts` and `src/vscode/` host the VS Code extension (`src/vscode/manifest.json`); `src/orca/` hosts the Orca plugin (`src/orca/manifest.json`); `src/engine/` handles file indexing, queries, edits, and saves; `src/webview/` implements the shared Table and Text modes. Cross-layer messages are in `src/protocol.ts`. Tests are in `tests/`.
 
-The two examples are in `examples/`. Screenshots are in `docs/images/`; `npm run screenshots` refreshes automated captures. Build output goes to `dist/`, VSIX packages to `release/`.
+The two examples are in `examples/`. Screenshots are in `assets/screenshots/`; `npm run screenshots` refreshes automated captures. Build outputs go to `build/vscode/dist/` and `build/orca/dist/`; VSIX packages go to `release/`.
 
 ## Marketplace description
 

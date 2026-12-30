@@ -20,7 +20,8 @@ export type Filter =
   | { col: number; type: 'values'; values: string[] }
   | { col: number; type: 'number'; operator: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'between'; value: number; max?: number }
   | { col: number; type: 'empty' | 'notEmpty' };
-export type Query = { filters: Filter[]; sort: { col: number; direction: 1 | -1; numeric: boolean | 'auto' } | null };
+export type SortSpec = { col: number; direction: 1 | -1; numeric: boolean | 'auto' };
+export type Query = { filters: Filter[]; sort: SortSpec | null; sorts?: SortSpec[] };
 export type RowRange = { start: number; count: number };
 export type SelectionStats = { count: number; numericCount: number; nonEmptyCount: number; min: number | null; max: number | null; sum: number; average: number | null };
 export type Metadata = { headers: string[]; rows: number; bytes: number; scanned: number; complete: boolean; delimiter: string; newline: string; hasHeader: boolean; encoding?: string; modifiedHeaders?: number[]; insertedColumns?: number[]; pinnedRows?: number[] };
@@ -29,7 +30,7 @@ export type FileFormat = { encoding: string; delimiter?: string };
 /** Row and column IDs are zero-based source coordinates; selections use view row indices. */
 export type SelectedCell = { row: number; col: number };
 export type CellSelection = { start: number; count: number; columns: number[]; ranges?: RowRange[]; cells?: SelectedCell[] };
-export type SearchOptions = { text: string; columns?: number[]; caseSensitive?: boolean; regex?: boolean; after?: { row: number; col: number }; limit?: number; selection?: CellSelection };
+export type SearchOptions = { text: string; columns?: number[]; caseSensitive?: boolean; wholeWord?: boolean; regex?: boolean; after?: { row: number; col: number }; limit?: number; selection?: CellSelection };
 export type SearchResult = { matches: { row: number; col: number; value: string }[]; total: number; truncated: boolean };
 export type CheckOptions = { kind: 'duplicates' | 'missing' | 'ragged'; columns?: number[]; limit?: number; after?: { row: number; col?: number } };
 export type CheckResult = { issues: { row: number; col?: number; value?: string }[]; total: number; truncated: boolean };

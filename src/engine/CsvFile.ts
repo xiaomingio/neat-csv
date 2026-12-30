@@ -367,7 +367,7 @@ export class CsvFile {
       this.modifiedHeaders = parsed[0].record.flatMap((name, col) => name !== this.headerBaseline![col] ? [col] : []);
     }
     // Text edits address original records; defer queries until Table reads to avoid a full scan per keystroke.
-    this.queryDirty = Boolean(this.currentQuery.sort || this.currentQuery.filters.length);
+    this.queryDirty = Boolean(this.currentQuery.sort || this.currentQuery.sorts?.length || this.currentQuery.filters.length);
     this.textRevision++;
     if (this.rowChanges && !this.structuralChanges) {
       for (let record = edit.start; record < edit.start + edit.count; record++) await this.refreshRowBaseline(record - (this.metadata.hasHeader ? 1 : 0), false);
@@ -555,44 +555,59 @@ export class CsvFile {
     this.assertHealthy();
     if (!this.metadata.complete) throw new Error('The file is being indexed. Filtering and sorting are available when indexing finishes.');
     const filters = query.filters.map(filter => this.filterPredicate(filter));
-    const sort = query.sort;
-    if (sort && (!Number.isInteger(sort.col) || sort.col < 0 || sort.col >= this.metadata.headers.length || ![1, -1].includes(sort.direction) || ![true, false, 'auto'].includes(sort.numeric))) throw new Error('Invalid sort options.');
+    const sorts = query.sorts?.length ? query.sorts : query.sort ? [query.sort] : [];
+    for (const sort of sorts) {
+      if (!Number.isInteger(sort.col) || sort.col < 0 || sort.col >= this.metadata.headers.length || ![1, -1].includes(sort.direction) || ![true, false, 'auto'].includes(sort.numeric)) throw new Error('Invalid sort options.');
+    }
     const revision = ++this.revision;
-    if (!filters.length && !sort) {
+    if (!filters.length && !sorts.length) {
       this.view = null;
       this.currentQuery = query; this.queryDirty = false;
       this.rebuildRowPins(); return this.rowPinState();
     }
-    const entries: { id: number; key: string }[] = [];
+    const entries: { id: number; keys: string[] }[] = [];
     let budget = 0;
-    let hasNumeric = false, hasText = false;
+    const hasNumeric = sorts.map(() => false);
+    const hasText = sorts.map(() => false);
     for (let row = 0; row < this.metadata.rows; row++) {
       if (revision !== this.revision) throw new Error('The query was canceled by a newer operation.');
       const values = await this.values(row);
-      const key = sort ? values[sort.col] ?? '' : '';
-      if (sort?.numeric === 'auto' && key.trim()) {
-        if (this.number(key) === null) hasText = true;
-        else hasNumeric = true;
+      const keys = sorts.map(sort => values[sort.col] ?? '');
+      for (let i = 0; i < sorts.length; i++) {
+        if (sorts[i].numeric === 'auto' && keys[i].trim()) {
+          if (this.number(keys[i]) === null) hasText[i] = true;
+          else hasNumeric[i] = true;
+        }
       }
       if (filters.every(matches => matches(values))) {
-        budget += 64 + key.length * 2;
+        let keyBytes = 0;
+        for (const key of keys) keyBytes += key.length * 2;
+        budget += 64 + keyBytes;
         if (budget > MEMORY_LIMIT) throw new Error('Filter or sort results exceed the 64 MB memory budget. Narrow the filter.');
-        entries.push({ id: row, key });
+        entries.push({ id: row, keys });
       }
       if (row % 4096 === 0) await new Promise<void>(done => setImmediate(done));
     }
-    const numeric = sort?.numeric === 'auto' ? hasNumeric && !hasText : sort?.numeric;
-    if (sort) entries.sort((a, b) => {
-      let comparison: number;
-      if (numeric) {
-        const left = this.number(a.key), right = this.number(b.key);
-        if ((left === null) !== (right === null)) return left !== null ? -1 : 1;
-        comparison = left !== null && right !== null ? left - right : 0;
-      } else {
-        if (!a.key.trim() || !b.key.trim()) return a.key.trim() ? -1 : b.key.trim() ? 1 : a.id - b.id;
-        comparison = a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+    const numericModes = sorts.map((sort, i) => sort.numeric === 'auto' ? hasNumeric[i] && !hasText[i] : sort.numeric);
+    if (sorts.length) entries.sort((a, b) => {
+      for (let i = 0; i < sorts.length; i++) {
+        const leftKey = a.keys[i];
+        const rightKey = b.keys[i];
+        let comparison: number;
+        if (numericModes[i]) {
+          const left = this.number(leftKey), right = this.number(rightKey);
+          if ((left === null) !== (right === null)) return left !== null ? -1 : 1;
+          comparison = left !== null && right !== null ? left - right : 0;
+        } else {
+          if (!leftKey.trim() || !rightKey.trim()) {
+            if (!leftKey.trim() && !rightKey.trim()) continue;
+            return leftKey.trim() ? -1 : 1;
+          }
+          comparison = leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0;
+        }
+        if (comparison !== 0) return comparison * sorts[i].direction;
       }
-      return comparison * sort.direction || a.id - b.id;
+      return a.id - b.id;
     });
     if (revision !== this.revision) throw new Error('The query was canceled by a newer operation.');
     this.view = entries.map(entry => entry.id);
@@ -620,7 +635,7 @@ export class CsvFile {
       this.patches.get(edit.row)!.set(edit.col, { original, value: edit.value });
     }
     this.revision++;
-    if (this.currentQuery.filters.length || this.currentQuery.sort) {
+    if (this.currentQuery.filters.length || this.currentQuery.sort || this.currentQuery.sorts?.length) {
       try { await this.query(this.currentQuery); }
       catch (error) {
         if (old) {
@@ -760,7 +775,8 @@ export class CsvFile {
 
   private matcher(options: SearchOptions): RE2JS {
     if (!options.text || options.text.length > 1024) throw new Error('Enter a search pattern of 1–1,024 characters.');
-    const pattern = options.regex ? options.text : options.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const base = options.regex ? options.text : options.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = options.wholeWord ? (options.regex ? `\\b(?:${base})\\b` : `\\b${base}\\b`) : base;
     return RE2JS.compile(pattern, options.caseSensitive ? 0 : RE2JS.CASE_INSENSITIVE);
   }
 
@@ -1002,7 +1018,7 @@ export class CsvFile {
       if (!operation.rows.length || operation.rows.length > 1000000 || operation.rows.some(row => !Number.isSafeInteger(row) || row < 0 || row >= this.metadata.rows)) throw new Error('Choose valid rows to delete.');
       deletedRows = new Set(operation.rows);
     } else if (operation.kind === 'moveRow') {
-      if (query.sort || query.filters.length) throw new Error('Clear sorting and filters before moving rows.');
+      if (query.sort || query.sorts?.length || query.filters.length) throw new Error('Clear sorting and filters before moving rows.');
       if (!Number.isSafeInteger(operation.row) || operation.row < 0 || operation.row >= this.metadata.rows || !Number.isSafeInteger(operation.before) || operation.before < 0 || operation.before > this.metadata.rows) throw new Error('Choose a valid row and destination.');
       if (operation.row === operation.before || operation.row + 1 === operation.before) return { before: '', after: '', changes: this.changes, metadata: this.snapshot() };
     } else if (operation.kind === 'renameColumn') {
@@ -1309,7 +1325,7 @@ export class CsvFile {
       const original = new CsvFile(this.sourcePath, undefined, undefined, { hasHeader: this.metadata.hasHeader, format: this.format });
       try {
         await original.open(); await original.scanning;
-        await original.query({ filters: options.filters ? this.currentQuery.filters : [], sort: options.sort ? this.currentQuery.sort : null });
+        await original.query({ filters: options.filters ? this.currentQuery.filters : [], sort: options.sort ? this.currentQuery.sort : null, ...(options.sort && this.currentQuery.sorts?.length ? { sorts: this.currentQuery.sorts } : {}) });
         await original.writeFile(destination, { ...options, edits: true }, utf8);
       } finally { await original.dispose(); }
       return;
@@ -1320,8 +1336,8 @@ export class CsvFile {
     const columns = options.columns === undefined ? undefined : this.validateColumns(options.columns).slice().sort((a, b) => a - b);
     const transformed = options.sort || options.filters || columns !== undefined;
     try {
-      if (transformed) await this.query({ filters: options.filters ? previousQuery.filters : [], sort: options.sort ? previousQuery.sort : null });
-      output = await open(temp, 'wx', (await this.handle!.stat()).mode);
+      if (transformed) await this.query({ filters: options.filters ? previousQuery.filters : [], sort: options.sort ? previousQuery.sort : null, ...(options.sort && previousQuery.sorts?.length ? { sorts: previousQuery.sorts } : {}) });
+      output = await open(temp, 'wx', (await stat(this.sourcePath)).mode);
       let cursor = 0;
       const buffer = Buffer.alloc(1024 * 1024);
       const write = async (bytes: Buffer) => {

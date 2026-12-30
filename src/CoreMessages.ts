@@ -200,6 +200,7 @@ export const coreMessages: Record<string, string> = {
   "Save your edits before replacing this file with a saved version.": "请先保存当前修改，再使用历史版本覆盖此文件。",
   "The file changed on disk. Reload it before recovering.": "磁盘文件已被外部修改，请重新加载后再恢复历史版本。",
   "Edit CSV cell": "编辑 CSV 单元格",
+  "Edit CSV text": "编辑 CSV 文本",
   "The CSV document is closed.": "CSV 文档已关闭。",
   "Unsupported language.": "不支持此语言。",
   "Unsupported encoding.": "不支持此编码。",

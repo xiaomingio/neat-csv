@@ -1,0 +1,27 @@
+{
+  "manifestVersion": 2,
+  "id": "neat-csv",
+  "name": "Neat CSV",
+  "author": {
+    "name": "xiaomingio"
+  },
+  "execution": "sandboxed-ui",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "id": "neat-csv-editor",
+        "title": "Neat CSV",
+        "entry": "dist/index.html",
+        "contentKind": "text",
+        "frame": "isolated",
+        "extensions": [
+          ".csv",
+          ".tsv"
+        ]
+      }
+    ]
+  }
+}

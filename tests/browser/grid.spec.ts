@@ -164,9 +164,9 @@ test.beforeEach(async ({ page }) => {
 async function mountGrid(page: Page, firstValue = 'Product 600'): Promise<void> {
   await page.setContent('<html><body class="vscode-dark"><div id="app"></div></body></html>');
   await page.addStyleTag({ content: '@layer vscode-default { html { --vscode-editor-font-family: Menlo, Monaco, \'Courier New\', monospace; --vscode-scrollbarSlider-background: rgba(100, 100, 100, .4); --vscode-editor-background: rgb(30, 30, 30); scrollbar-color: var(--vscode-scrollbarSlider-background) var(--vscode-editor-background); } }' });
-  await page.addStyleTag({ path: 'src/webview/style.css' });
+  await page.addStyleTag({ path: 'build/vscode/dist/style.css' });
   await page.addScriptTag({ content: `window.acquireVsCodeApi = () => ({ getState: () => undefined, setState: () => {}, postMessage: async message => { for (const reply of await window.sendToHost(message)) window.postMessage(reply, '*'); } });` });
-  await page.addScriptTag({ path: 'dist/grid.js' });
+  await page.addScriptTag({ path: 'build/vscode/dist/grid.js' });
   await expect(page.locator('[data-index="0"][data-col="0"]')).toHaveText(firstValue);
 }
 

@@ -1,0 +1,57 @@
+/*
+Map Orca's shadcn-semantic host CSS variables (`--orca-*`) onto Neat CSV's
+scoped theme tokens under `[data-orca-plugin="neat-csv"]`, and define
+`neat-`-prefixed Orca-specific styles for density, 4px overlay scrollbars,
+narrow headers, multi-sort badges, columns popover, floating search bar, and
+cell expand modal. Loaded after the scoped neat-csv base style.css.
+*/
+[data-orca-plugin='neat-csv'],
+html.light [data-orca-plugin='neat-csv'],
+html.dark [data-orca-plugin='neat-csv'][data-theme='light'],
+[data-orca-plugin='neat-csv'][data-theme='light'] {
+  --bg: var(--orca-background, #ffffff);
+  --fg: var(--orca-foreground, #1f2328);
+  --muted: var(--orca-muted-foreground, #57606a);
+  --header: var(--orca-muted, #f6f8fa);
+  --border: var(--orca-border, #d0d7de);
+  --hover: var(--orca-accent, #eaeef2);
+  --accent: #0969da;
+  --primary-fg: #ffffff;
+  --selection: rgba(9, 105, 218, 0.14);
+  --text-selection: rgba(9, 105, 218, 0.28);
+  --error: var(--orca-destructive, #cf222e);
+  --font: var(--orca-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  --scrollbar-size: 4px;
+  --row-height: 28px;
+  --font-mono: var(--orca-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+}
+
+html.dark [data-orca-plugin='neat-csv'],
+[data-orca-plugin='neat-csv'][data-theme='dark'] {
+  --bg: var(--orca-background, #1e1e1e);
+  --fg: var(--orca-foreground, #e6edf3);
+  --muted: var(--orca-muted-foreground, #8b949e);
+  --header: var(--orca-muted, #252526);
+  --border: var(--orca-border, #373737);
+  --hover: var(--orca-accent, #30363d);
+  --accent: #58a6ff;
+  --primary-fg: #0d1117;
+  --selection: rgba(88, 166, 255, 0.22);
+  --text-selection: rgba(88, 166, 255, 0.36);
+  --error: var(--orca-destructive, #f85149);
+}
+
+/* Re-apply explicit light mode when plugin theme toggle overrides html.dark */
+html.dark [data-orca-plugin='neat-csv'][data-theme='light'] {
+  --bg: var(--orca-background, #ffffff);
+  --fg: var(--orca-foreground, #1f2328);
+  --muted: var(--orca-muted-foreground, #57606a);
+  --header: var(--orca-muted, #f6f8fa);
+  --border: var(--orca-border, #d0d7de);
+  --hover: var(--orca-accent, #eaeef2);
+  --accent: #0969da;
+  --primary-fg: #ffffff;
+  --selection: rgba(9, 105, 218, 0.14);
+  --text-selection: rgba(9, 105, 218, 0.28);
+  --error: var(--orca-destructive, #cf222e);
+}

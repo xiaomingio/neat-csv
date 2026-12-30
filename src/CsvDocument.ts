@@ -217,7 +217,7 @@ export class CsvDocument implements vscode.CustomDocument {
   }
 
   async refresh(): Promise<void> {
-    if (this.query.sort || this.query.filters.length) {
+    if (this.query.sort || this.query.sorts?.length || this.query.filters.length) {
       if (this.lastError) throw new Error(this.lastError);
       if (!this.metadata?.complete) await new Promise<void>((resolve, reject) => { this.scanWaiter = { resolve, reject }; });
       await this.engine.request({ method: 'query', query: this.query });
