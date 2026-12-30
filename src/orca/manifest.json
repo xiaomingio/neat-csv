@@ -1,6 +1,7 @@
 {
   "manifestVersion": 2,
   "id": "neat-csv",
+  "publisher": "xiaomingio",
   "name": "Neat CSV",
   "author": {
     "name": "xiaomingio"
