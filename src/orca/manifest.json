@@ -4,9 +4,7 @@
   "publisher": "xiaomingio",
   "name": "Neat CSV",
   "icon": "assets/icon.png",
-  "author": {
-    "name": "xiaomingio"
-  },
+  "author": "xiaomingio",
   "execution": "sandboxed-ui",
   "capabilities": [
     {

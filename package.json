@@ -1,6 +1,6 @@
 {
   "name": "neat-csv",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Open large CSV and TSV files quickly. Edit in a spreadsheet, or use aligned, color-coded text with block editing.",
   "license": "AGPL-3.0-only",
