@@ -3,7 +3,7 @@ Register interface translations for menus, dialogs, guidance, and the text edito
 */
 import { registerTranslations } from '../Locale';
 
-registerTranslations({
+export const uiTranslations = {
   'Sort direction': '排序方向',
   'Got it': '知道了',
   'Quick guide': '新手向导',
@@ -242,7 +242,11 @@ registerTranslations({
   'Enter/Shift+Enter: row · Tab/Shift+Tab: col · Alt+Enter: newline · Esc: cancel': 'Enter/Shift+Enter：上下行 · Tab/Shift+Tab：左右列 · Alt+Enter：换行 · Esc：取消',
   'Click: select · Type or Enter: edit · Drag: select range · F2: expand': '单击：选择 · 输入或 Enter：编辑 · 拖动：框选区域 · F2：展开编辑',
 
+  'Edit full cell…': '编辑完整内容…',
+  'Edit full cell… (F2)': '编辑完整内容… (F2)',
   'Product': '产品',
   'all': '全部',
   'selection': '选区',
-});
+} as const;
+
+registerTranslations(uiTranslations);

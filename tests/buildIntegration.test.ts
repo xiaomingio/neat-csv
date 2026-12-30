@@ -27,6 +27,7 @@ test('real dual-target builds synthesize matching package metadata and all runti
     assert.equal(vscode.license, 'AGPL-3.0-only');
     assert.equal(orca.id, pkg.name);
     assert.equal(orca.execution, 'sandboxed-ui');
+    assert.deepEqual(orca.capabilities, [{ kind: 'storage:own' }]);
     assert.deepEqual(orca.contributes.customEditors[0].extensions, ['.csv', '.tsv']);
     const required = [
       'build/vscode/' + vscode.main,

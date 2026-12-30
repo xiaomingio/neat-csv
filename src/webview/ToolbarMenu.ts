@@ -1,7 +1,7 @@
 /*
 Manage app menus, placement, sibling switching, and keyboard navigation.
 */
-import { t, locale } from '../Locale';
+import { t, locale, type TranslationKey } from '../Locale';
 
 export class ToolbarMenu {
   private static readonly groups = new WeakMap<HTMLElement, ToolbarMenu[]>();
@@ -9,10 +9,17 @@ export class ToolbarMenu {
   readonly button = document.createElement('button');
   readonly panel = document.createElement('div');
 
-  constructor(root: HTMLElement, label: string, items: HTMLButtonElement[]) {
+  constructor(root: HTMLElement, label: TranslationKey, items: HTMLButtonElement[]) {
     this.peers = ToolbarMenu.groups.get(root) ?? []; this.peers.push(this); ToolbarMenu.groups.set(root, this.peers);
     this.button.type = 'button'; this.button.className = 'toolbar-menu-button';
-    const tooltip = ({ File: 'Click: save or recover a version', View: 'Click: manage headers, columns, or table layout', Edit: 'Click: find, replace, copy, or paste', Data: 'Click: check data or choose the file format', Settings: 'Click: change language or backup settings' }[label] ?? 'Click: open {menu} commands');
+    const tooltips: Partial<Record<TranslationKey, TranslationKey>> = {
+      File: 'Click: save or recover a version',
+      View: 'Click: manage headers, columns, or table layout',
+      Edit: 'Click: find, replace, copy, or paste',
+      Data: 'Click: check data or choose the file format',
+      Settings: 'Click: change language or backup settings',
+    };
+    const tooltip: TranslationKey = tooltips[label] ?? 'Click: open {menu} commands';
     const updateLanguage = () => {
       this.button.textContent = t(label); this.button.dataset.tooltip = t(tooltip, { menu: t(label) });
       this.button.setAttribute('aria-label', t(label)); this.panel.setAttribute('aria-label', t('{menu} commands', { menu: t(label) }));

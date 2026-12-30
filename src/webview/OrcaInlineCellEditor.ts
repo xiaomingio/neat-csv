@@ -6,7 +6,8 @@ Orca-specific inline cell editor with Excel-style keyboard flow:
 - Escape: cancel edit
 - F2: optional escalate to expanded modal editor
 */
-import { locale, t } from '../Locale';
+import { locale, t, tDynamic } from '../Locale';
+import { createIcon } from './Icons';
 
 export type InlineMoveDirection = 'nextCol' | 'prevCol' | 'nextRow' | 'prevRow';
 
@@ -24,6 +25,7 @@ type Edit = {
 export class OrcaInlineCellEditor {
   readonly element = document.createElement('div');
   readonly input = document.createElement('textarea');
+  private readonly expandButton = document.createElement('button');
   private readonly error = document.createElement('div');
   private edit?: Edit;
   private pending?: Promise<boolean>;
@@ -35,9 +37,19 @@ export class OrcaInlineCellEditor {
     this.element.setAttribute('role', 'group');
     this.input.className = 'inline-cell-input';
     this.input.spellcheck = false;
+    this.expandButton.type = 'button';
+    this.expandButton.className = 'neat-inline-expand-btn';
+    this.expandButton.hidden = true;
+    this.expandButton.append(createIcon('maximize'));
+    this.expandButton.addEventListener('mousedown', event => { event.preventDefault(); });
+    this.expandButton.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.triggerExpand();
+    });
     this.error.className = 'inline-cell-error';
     this.error.setAttribute('role', 'alert');
-    this.element.append(this.input, this.error);
+    this.element.append(this.input, this.expandButton, this.error);
     root.append(this.element);
 
     this.input.addEventListener('input', () => this.position());
@@ -52,10 +64,7 @@ export class OrcaInlineCellEditor {
       if (event.key === 'F2' && this.edit?.onExpand) {
         event.preventDefault();
         event.stopPropagation();
-        const draft = this.input.value;
-        const onExpand = this.edit.onExpand;
-        this.finish(false);
-        onExpand(draft);
+        this.triggerExpand();
         return;
       }
       if (event.key === 'Enter' && event.altKey) {
@@ -103,6 +112,9 @@ export class OrcaInlineCellEditor {
     this.edit = edit;
     this.message = '';
     this.input.value = edit.initialValue ?? edit.value;
+    const hasExpand = Boolean(edit.onExpand);
+    this.expandButton.hidden = !hasExpand;
+    this.element.classList.toggle('neat-has-expand', hasExpand);
     this.input.readOnly = false;
     this.element.hidden = false;
     this.translate();
@@ -148,11 +160,21 @@ export class OrcaInlineCellEditor {
     this.closed(restoreFocus);
   }
 
+  private triggerExpand(): void {
+    const onExpand = this.edit?.onExpand;
+    if (!onExpand || this.pending) return;
+    const draft = this.input.value;
+    this.finish(false);
+    onExpand(draft);
+  }
+
   private translate(): void {
     this.input.setAttribute('aria-label', t('Cell value'));
     this.element.setAttribute('aria-label', t('Edit {cell}', { cell: this.edit?.label ?? '' }));
+    this.expandButton.title = t('Edit full cell… (F2)');
+    this.expandButton.setAttribute('aria-label', t('Edit full cell… (F2)'));
     this.input.dataset.tooltip = t('Enter/Shift+Enter: row · Tab/Shift+Tab: col · Alt+Enter: newline · Esc: cancel');
-    this.error.textContent = t(this.message);
+    this.error.textContent = this.message ? tDynamic(this.message) : '';
     this.error.hidden = !this.message;
   }
 
@@ -172,7 +194,8 @@ export class OrcaInlineCellEditor {
       textWidth = Math.max(textWidth, context?.measureText(line.slice(0, 8192)).width ?? line.length * 8);
     }
     const maxWidth = Math.max(40, innerWidth - margin * 2);
-    const width = Math.min(maxWidth, Math.max(Math.min(anchor.width, maxWidth), Math.min(textWidth + 30, 720)));
+    const extraWidth = this.edit?.onExpand ? 52 : 30;
+    const width = Math.min(maxWidth, Math.max(Math.min(anchor.width, maxWidth), Math.min(textWidth + extraWidth, 720)));
     const left = Math.max(margin, Math.min(anchor.left, innerWidth - width - margin));
     this.element.style.width = `${width}px`;
     this.element.style.left = `${left}px`;

@@ -1,7 +1,7 @@
 /*
 File purpose: Keep Simplified Chinese translations for the grid and extension host in one catalog.
 */
-export const coreMessages: Record<string, string> = {
+export const coreMessages = {
   "This file is read-only.": "此文件为只读。",
   "Choose Save As to keep a separate copy, or Force overwrite to replace this read-only file. Backup settings and file-change checks still apply.": "可以另存为副本，或选择强制覆盖此只读文件。仍会按设置备份，并检查文件是否被其他程序修改。",
   "Force overwrite": "强制覆盖",
@@ -277,5 +277,12 @@ export const coreMessages: Record<string, string> = {
   "A backup uses additional disk space. Older saved versions are removed automatically within your storage limit.": "备份会占用额外磁盘空间，超过存储上限时会自动删除较早的历史版本。",
   "Keep original encoding ({encoding})": "保留原编码（{encoding}）",
   "Output encoding": "输出编码",
+  "Export current view": "导出当前视图",
+  "GB18030 / GBK": "GB18030 / GBK",
+  "Windows-1252": "Windows-1252",
+  "UTF-16 LE": "UTF-16 LE",
+  "UTF-16 BE": "UTF-16 BE",
+  "Shift JIS": "Shift JIS",
+  "UTF-8": "UTF-8",
   "Choose the encoding for this copy.": "选择此副本的输出编码。"
-};
+} as const;

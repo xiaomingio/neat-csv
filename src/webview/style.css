@@ -311,7 +311,9 @@ button svg { display: block; width: 16px; height: 16px; fill: none; stroke: curr
 }
 
 .cell-context-menu { position: fixed; z-index: 12; min-width: 160px; max-width: calc(100vw - 8px); padding: 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--header); box-shadow: 0 5px 20px var(--shadow); }
+.cell-context-menu:focus, .column-menu:focus { outline: none; }
 .cell-context-menu > button { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 20px; text-align: left; }
+.cell-context-menu > button:focus-visible { background: var(--hover); outline: none; }
 .cell-context-menu > button > span + span { color: var(--muted); font-size: 11px; }
 
 .filter-values { display: flex; flex-direction: column; gap: 5px; min-height: 0; }

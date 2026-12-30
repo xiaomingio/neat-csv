@@ -8,15 +8,34 @@ import type { ClientMessage, HostMessage } from '../protocol';
 import { CsvBackend } from './CsvBackend';
 import { CsvGrid } from '../webview/CsvGrid';
 import type { GridHostAdapter, GridViewState } from '../webview/hostAdapter';
+import {
+  extractGlobalPreferences,
+  mergeViewState,
+  preferencesEqual,
+  sanitizeGlobalPreferences,
+  type GlobalPreferences,
+} from '../webview/PreferencesStore';
 import { OrcaBridge } from './orcaBridge';
+import { createOrcaPreferencesStore } from './orcaPreferencesStore';
 
 async function bootstrap(): Promise<void> {
   const root = document.getElementById('app');
   if (!root) return;
 
   const bridge = new OrcaBridge();
-  const initial = await bridge.connect();
-  locale.setLanguage(bridge.locale);
+  const preferencesStore = createOrcaPreferencesStore<GlobalPreferences>(undefined, bridge.storage);
+  const [initial, loadedPrefs] = await Promise.all([
+    bridge.connect(),
+    preferencesStore.load(),
+  ]);
+  let globalPrefs: GlobalPreferences = sanitizeGlobalPreferences(loadedPrefs) ?? {};
+  locale.setLanguage(globalPrefs.language ?? bridge.locale);
+
+  const persistGlobalPrefs = (next: GlobalPreferences): void => {
+    if (preferencesEqual(globalPrefs, next)) return;
+    globalPrefs = next;
+    void preferencesStore.save(next);
+  };
 
   const listeners = new Set<(message: HostMessage) => void>();
   const emit = (message: HostMessage): void => {
@@ -54,6 +73,7 @@ async function bootstrap(): Promise<void> {
 
       case 'language':
         locale.setLanguage(message.language);
+        persistGlobalPrefs({ ...globalPrefs, language: message.language });
         emit({ type: 'language', language: message.language });
         return null;
 
@@ -200,10 +220,12 @@ async function bootstrap(): Promise<void> {
       return () => listeners.delete(handler);
     },
     getState(): GridViewState | undefined {
-      return bridge.getViewState();
+      return mergeViewState(globalPrefs, bridge.getViewState());
     },
     setState(state: GridViewState): void {
       bridge.setViewState(state);
+      const extracted = extractGlobalPreferences(state, globalPrefs.language);
+      persistGlobalPrefs({ ...globalPrefs, ...extracted });
     },
     isDarkTheme(): boolean {
       return bridge.isDarkTheme();

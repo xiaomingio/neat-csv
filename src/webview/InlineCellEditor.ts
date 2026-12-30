@@ -1,13 +1,21 @@
 /*
 Edit a full CSV value in a viewport-bounded overlay anchored to its table cell.
 */
-import { locale, t } from '../Locale';
+import { locale, t, tDynamic } from '../Locale';
+import { createIcon } from './Icons';
 
-type Edit = { value: string; label: string; anchor: () => DOMRect | null; commit: (value: string) => Promise<void> };
+type Edit = {
+  value: string;
+  label: string;
+  anchor: () => DOMRect | null;
+  commit: (value: string) => Promise<void>;
+  onExpand?: (draft: string) => void;
+};
 
 export class InlineCellEditor {
   readonly element = document.createElement('div');
   readonly input = document.createElement('textarea');
+  private readonly expandButton = document.createElement('button');
   private readonly error = document.createElement('div');
   private edit?: Edit;
   private pending?: Promise<boolean>;
@@ -17,12 +25,24 @@ export class InlineCellEditor {
     this.element.className = 'inline-cell-editor'; this.element.hidden = true;
     this.element.setAttribute('role', 'group');
     this.input.className = 'inline-cell-input'; this.input.spellcheck = false;
+    this.expandButton.type = 'button';
+    this.expandButton.className = 'neat-inline-expand-btn';
+    this.expandButton.hidden = true;
+    this.expandButton.append(createIcon('maximize'));
+    this.expandButton.addEventListener('mousedown', event => { event.preventDefault(); });
+    this.expandButton.addEventListener('click', event => {
+      event.preventDefault(); event.stopPropagation();
+      this.triggerExpand();
+    });
     this.error.className = 'inline-cell-error'; this.error.setAttribute('role', 'alert');
-    this.element.append(this.input, this.error); root.append(this.element);
+    this.element.append(this.input, this.expandButton, this.error); root.append(this.element);
     this.input.addEventListener('input', () => this.position());
     this.input.addEventListener('keydown', event => {
       if (event.isComposing) return;
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.cancel(); }
+      else if (event.key === 'F2' && this.edit?.onExpand) {
+        event.preventDefault(); event.stopPropagation(); this.triggerExpand();
+      }
       else if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') {
         event.preventDefault(); event.stopPropagation(); void this.commit(true);
       }
@@ -42,6 +62,9 @@ export class InlineCellEditor {
   show(edit: Edit): void {
     if (this.open) throw new Error('Finish editing the current cell first.');
     this.edit = edit; this.message = ''; this.input.value = edit.value;
+    const hasExpand = Boolean(edit.onExpand);
+    this.expandButton.hidden = !hasExpand;
+    this.element.classList.toggle('neat-has-expand', hasExpand);
     this.input.readOnly = false; this.element.hidden = false; this.translate(); this.position();
     this.input.focus({ preventScroll: true }); this.input.select();
   }
@@ -70,11 +93,21 @@ export class InlineCellEditor {
     this.edit = undefined; this.element.hidden = true; this.closed(restoreFocus);
   }
 
+  private triggerExpand(): void {
+    const onExpand = this.edit?.onExpand;
+    if (!onExpand || this.pending) return;
+    const draft = this.input.value;
+    this.finish(false);
+    onExpand(draft);
+  }
+
   private translate(): void {
     this.input.setAttribute('aria-label', t('Cell value'));
     this.element.setAttribute('aria-label', t('Edit {cell}', { cell: this.edit?.label ?? '' }));
+    this.expandButton.title = t('Edit full cell… (F2)');
+    this.expandButton.setAttribute('aria-label', t('Edit full cell… (F2)'));
     this.input.dataset.tooltip = t('Enter: apply · Shift+Enter: new line · Esc: cancel');
-    this.error.textContent = t(this.message); this.error.hidden = !this.message;
+    this.error.textContent = this.message ? tDynamic(this.message) : ''; this.error.hidden = !this.message;
   }
 
   private position(): void {
@@ -91,7 +124,8 @@ export class InlineCellEditor {
       textWidth = Math.max(textWidth, context?.measureText(line.slice(0, 8192)).width ?? line.length * 8);
     }
     const maxWidth = Math.max(40, innerWidth - margin * 2);
-    const width = Math.min(maxWidth, Math.max(Math.min(anchor.width, maxWidth), Math.min(textWidth + 30, 720)));
+    const extraWidth = this.edit?.onExpand ? 52 : 30;
+    const width = Math.min(maxWidth, Math.max(Math.min(anchor.width, maxWidth), Math.min(textWidth + extraWidth, 720)));
     const left = Math.max(margin, Math.min(anchor.left, innerWidth - width - margin));
     this.element.style.width = `${width}px`; this.element.style.left = `${left}px`;
     this.input.style.height = '1px';

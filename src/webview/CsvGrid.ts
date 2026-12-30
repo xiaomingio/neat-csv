@@ -1,7 +1,7 @@
 /*
 File purpose: Manage the virtual CSV grid, column layout, editing, and host messages.
 */
-import { locale, t } from '../Locale';
+import { locale, t, tDynamic, type TranslationKey, type TranslationParams } from '../Locale';
 import { LanguageMenu } from './LanguageMenu';
 import { QuickGuide, type GuideStep } from './QuickGuide';
 import { DataTools } from './DataTools';
@@ -76,8 +76,6 @@ export class CsvGrid {
   private readonly columnsButton: HTMLButtonElement;
   private readonly findButton: HTMLButtonElement;
   private readonly densityGroup = document.createElement('div');
-  private readonly editStatusButton: HTMLButtonElement;
-  private readonly expandStatusButton: HTMLButtonElement;
   private readonly themeButton: HTMLButtonElement;
   private readonly headerButton: HTMLButtonElement;
   private readonly fileMenu: ToolbarMenu;
@@ -244,12 +242,6 @@ export class CsvGrid {
       btn.addEventListener('click', () => this.setDensity(key));
       this.densityGroup.append(btn);
     }
-    this.editStatusButton = this.button('Edit', 'Edit selected cell (Enter)', () => { if (this.selected) void this.openCell(this.selected); });
-    this.editStatusButton.classList.add('neat-status-edit-btn');
-    this.decorateButtonIcon(this.editStatusButton, 'pencil');
-    this.expandStatusButton = this.button('Expand', 'Expand selected cell (F2)', () => void this.expandSelectedCell());
-    this.expandStatusButton.classList.add('neat-status-expand-btn');
-    this.decorateButtonIcon(this.expandStatusButton, 'maximize');
     this.toolbar.append(this.fileMenu.button, this.viewMenu.button, this.editMenu.button, this.dataMenu.button, languageMenu.button, this.undoButton, this.redoButton, this.columnsButton, this.findButton, this.densityGroup);
     const spacer = document.createElement('span');
     spacer.className = 'toolbar-hint'; spacer.setAttribute('aria-live', 'off');
@@ -632,7 +624,7 @@ export class CsvGrid {
     this.closeMenu();
     const menu = document.createElement('div'); menu.className = 'cell-context-menu';
     menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', t('Cell actions'));
-    const add = (label: string, shortcut: string, action: () => Promise<void>, disabled = false) => {
+    const add = (label: TranslationKey, shortcut: string, action: () => Promise<void>, disabled = false) => {
       const button = document.createElement('button'); button.type = 'button'; button.setAttribute('role', 'menuitem');
       const name = document.createElement('span'); name.textContent = t(label);
       const keys = document.createElement('span'); keys.textContent = shortcut;
@@ -642,7 +634,7 @@ export class CsvGrid {
       menu.append(button);
     };
     const modifier = /Mac/i.test(navigator.platform) ? '⌘' : 'Ctrl+';
-    add('Expand cell', 'F2', () => this.expandSelectedCell());
+    add('Edit full cell…', 'F2', () => this.expandSelectedCell());
     add('Copy', `${modifier}C`, () => this.clipboardAction('copy'));
     add('Copy with headers', '', () => this.clipboardAction('copyWithHeaders'));
     add('Cut', `${modifier}X`, () => this.clipboardAction('cut'));
@@ -674,7 +666,7 @@ export class CsvGrid {
     const isPinned = this.rowPins.includes(row);
     const totalRows = this.metadata?.rows ?? 0;
 
-    const addItem = (label: string, action: () => void, options?: { disabled?: boolean; danger?: boolean; active?: boolean }): HTMLButtonElement => {
+    const addItem = (label: TranslationKey, action: () => void, options?: { disabled?: boolean; danger?: boolean; active?: boolean }): HTMLButtonElement => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.setAttribute('role', 'menuitem');
@@ -724,7 +716,6 @@ export class CsvGrid {
       menu.style.left = `${Math.max(4, Math.min(rect.right + 4, window.innerWidth - menu.offsetWidth - 4))}px`;
       menu.style.top = `${Math.max(4, Math.min(rect.top, window.innerHeight - menu.offsetHeight - 4))}px`;
     }
-    first.focus({ preventScroll: true });
   }
 
   private async duplicateRow(index: number, row: number): Promise<void> {
@@ -760,7 +751,7 @@ export class CsvGrid {
     const hasPinnedRows = this.rowPins.length > 0;
     const dataReady = Boolean(this.metadata?.complete) && !this.operation && !this.clipboardStatus;
 
-    const addItem = (label: string, action: () => void, disabled = false): HTMLButtonElement => {
+    const addItem = (label: TranslationKey, action: () => void, disabled = false): HTMLButtonElement => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.setAttribute('role', 'menuitem');
@@ -839,6 +830,7 @@ export class CsvGrid {
   }
 
   private showContextMenu(menu: HTMLElement, x: number, y: number): void {
+    menu.tabIndex = -1;
     this.root.append(menu); this.menu = menu;
     menu.style.left = `${Math.max(4, Math.min(x, window.innerWidth - menu.offsetWidth - 4))}px`;
     menu.style.top = `${Math.max(4, Math.min(y, window.innerHeight - menu.offsetHeight - 4))}px`;
@@ -847,10 +839,11 @@ export class CsvGrid {
       if (event.key === 'Escape') { event.preventDefault(); this.closeMenu(); this.viewport.focus({ preventScroll: true }); }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault(); const index = items.indexOf(document.activeElement as HTMLButtonElement);
-        items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+        const next = index === -1 ? (event.key === 'ArrowDown' ? 0 : items.length - 1) : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items[next]?.focus();
       }
     };
-    items[0]?.focus({ preventScroll: true });
+    menu.focus({ preventScroll: true });
   }
 
   private async selectedOriginalRows(): Promise<number[]> {
@@ -930,10 +923,10 @@ export class CsvGrid {
     if (!this.searchBar.element.contains(document.activeElement)) this.viewport.focus();
   }
 
-  private button(text: string, title: string, action: () => void, shortcut?: string): HTMLButtonElement {
+  private button(text: TranslationKey | '', title: TranslationKey, action: () => void, shortcut?: string): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = t(text);
+    button.textContent = text ? t(text) : '';
     button.dataset.tooltip = title.startsWith('Click:') ? t(title) : t('Click: {action}', { action: t(title) });
     button.dataset.l10nText = text;
     button.dataset.l10nTooltip = title;
@@ -954,16 +947,18 @@ export class CsvGrid {
     this.viewport.setAttribute('aria-label', t('CSV data'));
     this.densityGroup.setAttribute('aria-label', t('Row density'));
     for (const btn of this.densityGroup.querySelectorAll<HTMLButtonElement>('button[data-density]')) {
-      btn.title = t(`Row density: ${btn.dataset.density}`);
+      btn.title = tDynamic(`Row density: ${btn.dataset.density}`);
     }
     for (const button of this.root.querySelectorAll<HTMLButtonElement>('button[data-l10n-text]')) {
       if (button.dataset.l10nText) {
         const label = button.querySelector('.menu-label, .neat-btn-label');
-        if (label) label.textContent = t(button.dataset.l10nText); else button.textContent = t(button.dataset.l10nText);
+        const text = tDynamic(button.dataset.l10nText);
+        if (label) label.textContent = text; else button.textContent = text;
       }
       if (button.dataset.l10nTooltip) {
-        button.dataset.tooltip = button.dataset.l10nTooltip.startsWith('Click:') ? t(button.dataset.l10nTooltip) : t('Click: {action}', { action: t(button.dataset.l10nTooltip) });
-        button.setAttribute('aria-label', t(button.dataset.l10nLabel ?? button.dataset.l10nTooltip));
+        const tip = tDynamic(button.dataset.l10nTooltip);
+        button.dataset.tooltip = button.dataset.l10nTooltip.startsWith('Click:') ? tip : t('Click: {action}', { action: tip });
+        button.setAttribute('aria-label', tDynamic(button.dataset.l10nLabel ?? button.dataset.l10nTooltip));
       }
     }
     this.closeMenu(); this.applyTheme();
@@ -978,8 +973,15 @@ export class CsvGrid {
     button.replaceChildren(createIcon(icon), label);
   }
 
-  private iconButton(icon: IconName, title: string, action: () => void): HTMLButtonElement {
+  private iconButton(icon: IconName, title: TranslationKey, action: () => void, params?: TranslationParams): HTMLButtonElement {
     const button = this.button('', title, action); button.classList.add('icon-button');
+    if (params) {
+      const label = t(title, params);
+      button.dataset.tooltip = label.startsWith('Click:') ? label : t('Click: {action}', { action: label });
+      button.setAttribute('aria-label', label);
+      delete button.dataset.l10nTooltip;
+      delete button.dataset.l10nLabel;
+    }
     this.setIcon(button, icon);
     return button;
   }
@@ -1240,10 +1242,10 @@ export class CsvGrid {
       number.classList.toggle('axis-selected', Boolean(rowSelection && !isWholeCols && (rowSelection.cells ? rowSelection.cells.some(c => c.row === index) : rowSelection.ranges.some(range => index >= range.start && index < range.start + range.count))));
       if (row) {
         number.addEventListener('pointerdown', event => this.startRowNumberPointer(event, index, row.id, number));
-        const rowMoreBtn = this.iconButton('moreVertical', t('Row actions for row {number}', { number: row.id + 1 }), () => {
+        const rowMoreBtn = this.iconButton('moreVertical', 'Row actions for row {number}', () => {
           const rect = rowMoreBtn.getBoundingClientRect();
           this.openRowMenu(index, row.id, rect.right + 4, rect.top, rowMoreBtn);
-        });
+        }, { number: row.id + 1 });
         rowMoreBtn.classList.add('neat-row-more-btn');
         rowMoreBtn.dataset.tooltip = t('Click: row actions');
         rowMoreBtn.setAttribute('aria-haspopup', 'menu');
@@ -1456,7 +1458,7 @@ export class CsvGrid {
         label.dataset.tooltip = tooltip;
       }
 
-      const trigger = this.iconButton('filter', t('Filter {column}', { column: columnName }), () => this.toggleColumnMenu('filter', item.col, trigger));
+      const trigger = this.iconButton('filter', 'Filter {column}', () => this.toggleColumnMenu('filter', item.col, trigger), { column: columnName });
       trigger.classList.add('column-filter-button');
       trigger.dataset.tooltip = t('Click: filter this column');
       trigger.setAttribute('aria-pressed', String(filtered));
@@ -1470,13 +1472,13 @@ export class CsvGrid {
       const moreWrap = document.createElement('div');
       moreWrap.className = 'neat-header-more-wrap';
 
-      const moreButton = this.iconButton('moreVertical', t('More options for {column}', { column: columnName }), () => {
+      const moreButton = this.iconButton('moreVertical', 'More options for {column}', () => {
         if (this.menu?.dataset.kind === 'columns' && this.menu.dataset.column === String(item.col)) {
           this.closeMenu();
         } else {
           this.openMenu(item.col, moreButton, undefined, true);
         }
-      });
+      }, { column: columnName });
       moreButton.classList.add('neat-column-more-btn');
       moreButton.dataset.tooltip = t('Click: column actions');
       moreButton.setAttribute('aria-haspopup', 'menu');
@@ -2404,9 +2406,9 @@ export class CsvGrid {
     menu.setAttribute('role', isColumnActions ? 'menu' : 'dialog');
     menu.setAttribute('aria-label', t(isColumnActions ? 'Column options' : 'Column filter'));
     const activeFilter = this.query.filters.find(item => item.col === col);
-    const select = (label: string, items: [string, string][], value: string): HTMLSelectElement => {
+    const select = (label: TranslationKey, items: [string, TranslationKey | '=' | '≠' | '>' | '≥' | '<' | '≤'][], value: string): HTMLSelectElement => {
       const input = document.createElement('select'); input.setAttribute('aria-label', t(label));
-      for (const [key, text] of items) { const option = document.createElement('option'); option.value = key; option.textContent = t(text); input.append(option); }
+      for (const [key, text] of items) { const option = document.createElement('option'); option.value = key; option.textContent = tDynamic(text); input.append(option); }
       input.value = value; return input;
     };
     if (isColumnActions) {
@@ -2418,7 +2420,7 @@ export class CsvGrid {
       const orderIdx = this.order.indexOf(col);
       const currentSortType = this.state.sortTypes?.[col] ?? 'auto';
 
-      const addItem = (label: string, action: () => void, options?: { disabled?: boolean; active?: boolean; danger?: boolean; suffixIcon?: IconName }): HTMLButtonElement => {
+      const addItem = (label: TranslationKey, action: () => void, options?: { disabled?: boolean; active?: boolean; danger?: boolean; suffixIcon?: IconName; params?: TranslationParams }): HTMLButtonElement => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.setAttribute('role', 'menuitem');
@@ -2428,7 +2430,7 @@ export class CsvGrid {
         btn.disabled = Boolean(options?.disabled);
         const text = document.createElement('span');
         text.className = 'neat-menu-item-label';
-        text.textContent = t(label);
+        text.textContent = t(label, options?.params);
         btn.append(text);
         if (options?.suffixIcon) {
           const sfx = document.createElement('span');
@@ -2509,10 +2511,10 @@ export class CsvGrid {
       addSeparator();
 
       // View group
-      const pinLabel = targets.length === 1
+      const pinLabel: TranslationKey = targets.length === 1
         ? (pinned ? 'Unpin column' : 'Pin to left')
-        : t(pinned ? 'Unpin {count} selected columns' : 'Pin {count} selected columns to left', { count: targets.length });
-      addItem(pinLabel, () => this.togglePin(targets));
+        : (pinned ? 'Unpin {count} selected columns' : 'Pin {count} selected columns to left');
+      addItem(pinLabel, () => this.togglePin(targets), targets.length === 1 ? undefined : { params: { count: targets.length } });
       addItem('Auto-fit column width', () => this.fitColumn(col));
       addItem('Hide column', () => {
         const nextHidden = new Set(this.state.hidden ?? []);
@@ -2548,10 +2550,10 @@ export class CsvGrid {
       }
       addItem('Insert column left…', () => void this.performTool(() => this.dataTools.insertColumn(col)), { disabled: !dataReady });
       addItem('Insert column right…', () => void this.performTool(() => this.dataTools.insertColumn(col + 1)), { disabled: !dataReady });
-      addItem(targets.length === 1 ? 'Delete column…' : t('Delete {count} selected columns…', { count: targets.length }), () => void this.performTool(() => {
+      addItem(targets.length === 1 ? 'Delete column…' : 'Delete {count} selected columns…', () => void this.performTool(() => {
         if (targets.length === 1) { this.selected = undefined; this.selection.startAxis('columns', this.visualColumns.indexOf(col), false); this.paintSelection(); }
         this.dataTools.deleteColumns(targets);
-      }), { disabled: !dataReady, danger: true });
+      }), { disabled: !dataReady, danger: true, ...(targets.length === 1 ? {} : { params: { count: targets.length } }) });
 
       const menuItems = [...menu.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
       menu.addEventListener('keydown', event => {
@@ -2650,7 +2652,7 @@ export class CsvGrid {
       } catch (error) {
         if (request !== valueRequest || generation !== this.generation || this.menu !== menu || filterType.value !== 'values') return;
         valueStatus.textContent = '';
-        filterError.textContent = `${t(error instanceof Error ? error.message : String(error))} ${t('Use Text or Regular expression to filter this column.')}`;
+        filterError.textContent = `${tDynamic(error instanceof Error ? error.message : String(error))} ${t('Use Text or Regular expression to filter this column.')}`;
       } finally {
         if (request === valueRequest && this.menu === menu && filterType.value === 'values') { loadingValues = false; apply.disabled = !choices || !this.metadata?.complete || Boolean(this.operation || this.clipboardStatus); }
       }
@@ -2712,7 +2714,7 @@ export class CsvGrid {
       if (draft) filters.push(draft);
       this.filterMenuCommit = undefined;
       void this.setQuery({ ...this.query, filters }).then(applied => {
-        if (!applied && this.menu === menu) filterError.textContent = t(this.error || 'Filter was not applied.');
+        if (!applied && this.menu === menu) filterError.textContent = this.error ? tDynamic(this.error) : t('Filter was not applied.');
       });
     };
     apply = this.button('Apply', 'Apply filter', () => commitDraft(false));
@@ -2776,7 +2778,7 @@ export class CsvGrid {
       leave: () => { this.root.classList.remove('guide-tips'); this.tooltips.preview(); },
     };
     const colors: GuideStep = { title: 'What the colors mean', text: 'Pale red marks edited values and newly inserted cells. Orange marks sorting and filtering, which change only the view. Try this sample without changing your file.', target: () => this.textButton, preview: () => this.colorExample() };
-    const save = { title: 'Save and recover', text: 'Save writes your content changes. Save as creates another file. Export saves filtered rows and visible columns in their current sort order. Recover restores a previous version.', enter: () => this.fileMenu.show(), target: () => this.fileMenu.panel, leave: () => this.fileMenu.close() };
+    const save: GuideStep = { title: 'Save and recover', text: 'Save writes your content changes. Save as creates another file. Export saves filtered rows and visible columns in their current sort order. Recover restores a previous version.', enter: () => this.fileMenu.show(), target: () => this.fileMenu.panel, leave: () => this.fileMenu.close() };
     const heading = () => this.heading.querySelector<HTMLElement>('.column-heading[data-col]');
     const textStep: GuideStep = {
       title: 'Block editing in Text',
@@ -2817,8 +2819,8 @@ export class CsvGrid {
     const header = table.createTHead().insertRow();
     const product = document.createElement('th'); product.textContent = t('Product');
     const amount = document.createElement('th'); amount.className = 'column-heading'; amount.textContent = t('Quantity');
-    const sort = this.iconButton('arrowUp', t('Sort example'), () => {}); sort.classList.add('column-sort-button');
-    const filter = this.iconButton('filter', t('Filter example'), () => {}); filter.classList.add('column-filter-button');
+    const sort = this.iconButton('arrowUp', 'Sort example', () => {}); sort.classList.add('column-sort-button');
+    const filter = this.iconButton('filter', 'Filter example', () => {}); filter.classList.add('column-filter-button');
     sort.disabled = filter.disabled = true; amount.append(sort, filter); header.append(product, amount);
     const body = table.createTBody();
     const draw = (run: boolean) => {
@@ -3296,15 +3298,10 @@ export class CsvGrid {
       const calculate = this.button('Calculate', 'Calculate selection', () => void this.calculateSelection());
       calculate.disabled = this.statsInFlight || Boolean(this.operation || this.clipboardStatus);
       this.status.append(selectionText);
-      if (this.selected && !this.textEditor?.visible) {
-        this.editStatusButton.disabled = Boolean(this.operation || this.clipboardStatus);
-        this.expandStatusButton.disabled = Boolean(this.operation || this.clipboardStatus);
-        this.status.append(this.editStatusButton, this.expandStatusButton);
-      }
       if (!this.canAutoCalculate() || this.statsError) this.status.append(calculate);
     }
     const text = document.createElement('span'); text.className = 'status-text';
-    text.textContent = this.error ? t(this.error) : [rows, this.changes ? t('{count} changed', { count: this.changes.toLocaleString() }) : '', scan, t(this.clipboardStatus || this.operation)].filter(Boolean).join(' · ');
+    text.textContent = this.error ? tDynamic(this.error) : [rows, this.changes ? t('{count} changed', { count: this.changes.toLocaleString() }) : '', scan, this.clipboardStatus || this.operation ? tDynamic(this.clipboardStatus || this.operation) : ''].filter(Boolean).join(' · ');
     this.status.append(text);
     this.status.classList.toggle('error', Boolean(this.error));
 

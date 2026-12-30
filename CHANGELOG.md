@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- Add dual-host Orca plugin support (`build/orca/`) alongside VS Code (`build/vscode/`), with persistent preferences via `orca.storage` (`storage:own`).
+- Redesign table headers with automatic initial column fitting, pure CSS priority truncation, inline sort button (with multi-column Shift+Click sort), unified `⋮` column/row menus, `#` quick actions menu, and full-viewport drag previews.
+- Add floating non-modal find/replace bar with whole-word matching, inline `<mark>` text highlighting, active-match pulse, full-cell edit modal (`F2` and top-right inline expand icon), DOM-accurate emoji/CJK text-mode alignment, and three row-density modes.
+- Unify Lucide line icons, `neat-` CSS prefixing, strict TypeScript `TranslationKey` Simplified Chinese translations, and automated coverage/i18n/CSS guardrails.
+- Preserve file mode permissions when atomically saving edited CSV files.
+
 ## 0.1.1
 
 - Add the Neat CSV logo to the extension listing and project guides.

@@ -1,7 +1,7 @@
 /*
 Collect save options and version recovery choices in compact confirmation dialogs.
 */
-import { t, locale } from '../Locale';
+import { t, tDynamic, locale, type TranslationKey } from '../Locale';
 import type { SaveDecision, VersionList } from '../protocol';
 
 export class FileDialogs {
@@ -16,14 +16,14 @@ export class FileDialogs {
   private destination(body: HTMLElement, fixedSaveAs: boolean): HTMLSelectElement {
     const label = document.createElement('label'); label.textContent = t('Destination');
     const select = document.createElement('select'); select.setAttribute('aria-label', t('Destination'));
-    for (const [value, text] of [['overwrite', 'Overwrite current file'], ['saveAs', 'Save as…']]) {
+    for (const [value, text] of [['overwrite', 'Overwrite current file'], ['saveAs', 'Save as…']] as const) {
       const option = document.createElement('option'); option.value = value; option.textContent = t(text); select.append(option);
     }
     if (fixedSaveAs) { select.value = 'saveAs'; select.disabled = true; }
     label.append(select); body.append(label); return select;
   }
 
-  private show<T>(title: string, body: HTMLElement, action: string, value: () => T, options: { alternative?: { label: string; value: () => T }; disabled?: boolean } = {}): Promise<T | null> {
+  private show<T>(title: TranslationKey, body: HTMLElement, action: TranslationKey, value: () => T, options: { alternative?: { label: TranslationKey; value: () => T }; disabled?: boolean } = {}): Promise<T | null> {
     if (this.dialog.open) return Promise.resolve(null);
     const heading = document.createElement('header'); heading.textContent = t(title); heading.id = 'file-dialog-title';
     this.dialog.setAttribute('aria-labelledby', heading.id);
@@ -61,7 +61,7 @@ export class FileDialogs {
     const body = document.createElement('div'); body.className = 'file-dialog-body';
     const scopeLabel = document.createElement('label'); scopeLabel.textContent = t('Backups');
     const scope = document.createElement('select'); scope.setAttribute('aria-label', t('Backup scope'));
-    for (const [value, text] of [['file', 'Current file'], ['all', 'All files']]) {
+    for (const [value, text] of [['file', 'Current file'], ['all', 'All files']] as const) {
       const option = document.createElement('option'); option.value = value; option.textContent = t(text); scope.append(option);
     }
     scopeLabel.append(scope); body.append(scopeLabel);
@@ -104,7 +104,7 @@ export class FileDialogs {
       try {
         if (action) await clear(action);
         data = await load(scope.value as 'file' | 'all'); draw();
-      } catch (reason) { error.textContent = t(reason instanceof Error ? reason.message : String(reason)); }
+      } catch (reason) { error.textContent = tDynamic(reason instanceof Error ? reason.message : String(reason)); }
       finally { busy = false; controls(); }
     };
     scope.onchange = () => { if (scope.value === 'all') destination.value = 'saveAs'; void refresh(); };

@@ -1,7 +1,7 @@
 /*
 Keep data-check results available beside the table, with navigation and checked cell selection.
 */
-import { locale, t } from '../Locale';
+import { locale, t, tDynamic } from '../Locale';
 import type { CheckOptions, CheckResult, Metadata } from '../protocol';
 
 type CheckKind = 'duplicates' | 'missing' | 'ragged';
@@ -92,7 +92,7 @@ export class CheckPanel {
     const previousKind = this.kind.value || 'duplicates', previousColumn = this.column.value || 'all';
     this.kind.replaceChildren(...(['duplicates', 'missing', 'ragged'] as const).map((value, index) => {
       const option = document.createElement('option'); option.value = value;
-      option.textContent = t(['Duplicate values', 'Empty cells', 'Inconsistent column counts'][index]!); return option;
+      option.textContent = t((['Duplicate values', 'Empty cells', 'Inconsistent column counts'] as const)[index]!); return option;
     }));
     this.kind.value = previousKind;
     const all = document.createElement('option'); all.value = 'all'; all.textContent = t('All columns');
@@ -112,8 +112,8 @@ export class CheckPanel {
   private update(): void {
     const count = this.result?.issues.length ?? 0;
     this.summary.textContent = this.result ? `${t('{count} issues', { count: this.result.total.toLocaleString() })} · ${t('Showing {first}–{last}', { first: count ? this.starts[this.page]!.offset + 1 : 0, last: this.starts[this.page]!.offset + count })} · ${t('{count} checked', { count: this.checked.size })}` : '';
-    this.notice.textContent = this.stale ? t(this.optionChange ? 'Check options changed. Run check again before navigating or selecting cells.' : 'Data changed. Run check again before navigating or selecting cells.') : t(this.error);
-    if (this.stale && this.error) this.notice.textContent += ` ${t(this.error)}`;
+    this.notice.textContent = this.stale ? t(this.optionChange ? 'Check options changed. Run check again before navigating or selecting cells.' : 'Data changed. Run check again before navigating or selecting cells.') : this.error ? tDynamic(this.error) : '';
+    if (this.stale && this.error) this.notice.textContent += ` ${tDynamic(this.error)}`;
     this.notice.hidden = !this.notice.textContent;
     this.element.classList.toggle('stale', this.stale);
     this.run.disabled = this.busy; this.run.setAttribute('aria-busy', String(this.busy));

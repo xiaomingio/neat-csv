@@ -1,11 +1,11 @@
 /*
 Position the guided tour over real controls and clean up temporary previews.
 */
-import { t, locale } from '../Locale';
+import { t, locale, type TranslationKey } from '../Locale';
 
 export type GuideStep = {
-  title: string;
-  text: string;
+  title: TranslationKey;
+  text: TranslationKey;
   target: () => HTMLElement | null;
   preview?: () => HTMLElement;
   enter?: () => void | Promise<void>;

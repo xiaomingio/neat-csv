@@ -1,7 +1,7 @@
 /*
 Provide full-file search, bulk edits, row and column commands, and data checks.
 */
-import { t } from '../Locale';
+import { t, tDynamic } from '../Locale';
 import { DataDialogs } from './DataDialogs';
 import { CheckPanel } from './CheckPanel';
 import type { CellSelection, ChangeOperation, SearchOptions, SearchResult, CheckResult, CheckOptions, Metadata, FileFormat } from '../protocol';
@@ -60,11 +60,11 @@ export class DataTools {
       message.textContent = `${t('{count} matching cells', { count: result.total.toLocaleString() })}${result.truncated ? ` · ${t('More matches available')}` : ''}`;
       for (const match of result.matches) {
         const button = document.createElement('button'); button.textContent = `${this.context.metadata()?.headers[match.col] || t('Column {number}', { number: match.col + 1 })} #${match.row + 1} · ${match.value.slice(0, 180)}`;
-        button.onclick = () => { void this.context.locate(match.row, match.col).then(() => d.dialog.close()).catch(error => { message.textContent = t(error instanceof Error ? error.message : String(error)); }); }; results.append(button);
+        button.onclick = () => { void this.context.locate(match.row, match.col).then(() => d.dialog.close()).catch(error => { message.textContent = tDynamic(error instanceof Error ? error.message : String(error)); }); }; results.append(button);
       }
     };
     for (const input of [find, columns, sensitive, regex, scope]) input.addEventListener('input', () => { revision++; after = undefined; next.hidden = true; results.replaceChildren(); message.textContent = ''; });
-    next.onclick = () => { next.disabled = true; void search(true).catch(error => { message.textContent = t(error instanceof Error ? error.message : String(error)); }).finally(() => { next.disabled = false; }); };
+    next.onclick = () => { next.disabled = true; void search(true).catch(error => { message.textContent = tDynamic(error instanceof Error ? error.message : String(error)); }).finally(() => { next.disabled = false; }); };
     find.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); d.dialog.querySelector<HTMLButtonElement>('footer button:nth-child(2)')?.click(); } });
     d.show('Find and replace', d.body(d.field('Find', find), d.field('Replace with', replacement), d.field('Search scope', scope), d.field('Column', columns), sensitive, regex, message, results, next), [
       { label: 'Find all', run: () => search() },
@@ -134,8 +134,12 @@ export class DataTools {
       list.replaceChildren();
       this.context.metadata()?.headers.forEach((name, col) => {
         if (!name.toLowerCase().includes(search.value.toLowerCase())) return;
-        const label = d.check(`${col + 1} · ${name || t('Column {number}', { number: col + 1 })}`, !hidden.has(col));
-        label.querySelector('input')!.onchange = event => { if ((event.target as HTMLInputElement).checked) hidden.delete(col); else hidden.add(col); }; list.append(label);
+        const text = `${col + 1} · ${name || t('Column {number}', { number: col + 1 })}`;
+        const control = document.createElement('input'); control.type = 'checkbox'; control.checked = !hidden.has(col); control.setAttribute('aria-label', text);
+        const label = document.createElement('label'); label.className = 'data-checkbox';
+        const span = document.createElement('span'); span.textContent = text;
+        label.append(span, control);
+        control.onchange = event => { if ((event.target as HTMLInputElement).checked) hidden.delete(col); else hidden.add(col); }; list.append(label);
       });
     }; search.oninput = draw; draw();
     d.show('Show and hide columns', d.body(search, list), [

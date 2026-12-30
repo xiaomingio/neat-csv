@@ -1,7 +1,7 @@
 /*
 Manage progressive CSV text loading, visual alignment, bounded scrolling, and serialized edits.
 */
-import { t, locale } from '../Locale';
+import { t, tDynamic, locale } from '../Locale';
 import { Compartment, EditorState, Transaction } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, rectangularSelection, crosshairCursor } from '@codemirror/view';
 import { defaultKeymap } from '@codemirror/commands';
@@ -251,6 +251,6 @@ export class CsvTextEditor {
   }
 
   private renderTools(): void {
-    this.error.hidden = !this.issue; this.error.textContent = t(this.issue);
+    this.error.hidden = !this.issue; this.error.textContent = this.issue ? tDynamic(this.issue) : '';
   }
 }

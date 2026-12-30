@@ -49,8 +49,20 @@ test('all webview t() literal keys have non-empty Chinese translations with matc
   }
   assert.deepEqual(dictErrors, [], `Translation dictionary errors:\n${dictErrors.join('\n')}`);
 
-  // Verify every literal t('...') call in src/webview/*.ts (and src/CsvDocument.ts) exists in catalog
-  const callRe = /\bt\(\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/g;
+  // Verify every literal t('...') call and indirect UI wrapper call in src/webview/*.ts (and src/CsvDocument.ts) exists in catalog
+  const callPatterns: { name: string; re: RegExp; keyGroups: number[] }[] = [
+    { name: 't()', re: /\bt\(\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/g, keyGroups: [2] },
+    // add('label', ...) excluding property calls like classList.add('...') or set.add('...')
+    { name: 'add()', re: /(?<!\.)\badd\(\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/g, keyGroups: [2] },
+    // addItem('label', ...) excluding property calls
+    { name: 'addItem()', re: /(?<!\.)\baddItem\(\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/g, keyGroups: [2] },
+    // this.button('text', 'title', ...)
+    { name: 'button()', re: /\bbutton\(\s*(["'])((?:\\.|(?!\1)[^\\])*)\1\s*,\s*(["'])((?:\\.|(?!\3)[^\\])*)\3/g, keyGroups: [2, 4] },
+    // this.iconButton('icon', 'title', ...)
+    { name: 'iconButton()', re: /\biconButton\(\s*["'][^"']+["']\s*,\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/g, keyGroups: [2] },
+    // d.input('label', ...), d.field('label', ...), d.check('label', ...), d.show('title', ...)
+    { name: 'dialog helper', re: /\bd\.(?:input|field|check|show)\(\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/g, keyGroups: [2] },
+  ];
   const targets = [
     ...readdirSync(join(ROOT, 'src/webview'))
       .filter(name => name.endsWith('.ts') && name !== 'UiTranslations.ts')
@@ -61,12 +73,19 @@ test('all webview t() literal keys have non-empty Chinese translations with matc
   const missing: string[] = [];
   for (const rel of targets) {
     const text = readFileSync(join(ROOT, rel), 'utf8');
-    let match: RegExpExecArray | null;
-    while ((match = callRe.exec(text))) {
-      const key = match[2].replace(/\\(.)/g, '$1');
-      const zh = dict.get(key);
-      if (!zh || !zh.trim()) {
-        missing.push(`${rel}: ${JSON.stringify(key)}`);
+    for (const pattern of callPatterns) {
+      pattern.re.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = pattern.re.exec(text))) {
+        for (const group of pattern.keyGroups) {
+          const raw = match[group];
+          if (!raw) continue;
+          const key = raw.replace(/\\(.)/g, '$1');
+          const zh = dict.get(key);
+          if (!zh || !zh.trim()) {
+            missing.push(`${rel} [${pattern.name}]: ${JSON.stringify(key)}`);
+          }
+        }
       }
     }
   }
@@ -89,6 +108,8 @@ test('CSS and new webview UI files use the neat- class prefix outside explicit a
     'column-filter-button',
     'corner',
     'text-code',
+    'inline-cell-editor',
+    'inline-cell-input',
     // Upstream state/modifier classes
     'active',
     'dragging',

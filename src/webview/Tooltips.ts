@@ -1,7 +1,7 @@
 /*
 Show toolbar operation hints and keep native button titles synchronized with dynamic controls.
 */
-import { locale, t } from '../Locale';
+import { locale, tDynamic } from '../Locale';
 
 export class Tooltips {
   private readonly hint: HTMLElement;
@@ -37,7 +37,7 @@ export class Tooltips {
 
   private syncTitles(node: Node): void {
     const update = (button: HTMLButtonElement) => {
-      button.title = t(button.dataset.tooltip ?? button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '').replace(/\s*·\s*/g, ' | ');
+      button.title = tDynamic(button.dataset.tooltip ?? button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '').replace(/\s*·\s*/g, ' | ');
     };
     if (node instanceof HTMLButtonElement) update(node);
     if (node instanceof Element) node.querySelectorAll<HTMLButtonElement>('button').forEach(update);
@@ -55,6 +55,6 @@ export class Tooltips {
   private show(target: HTMLElement | undefined): void {
     this.target = target?.isConnected ? target : undefined;
     const content = this.previewContent ?? this.target?.dataset.tooltip;
-    this.hint.textContent = content ? `Tips: ${t(content).replace(/\s*·\s*/g, ' | ')}` : '';
+    this.hint.textContent = content ? `Tips: ${tDynamic(content).replace(/\s*·\s*/g, ' | ')}` : '';
   }
 }

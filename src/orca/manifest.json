@@ -6,6 +6,11 @@
     "name": "xiaomingio"
   },
   "execution": "sandboxed-ui",
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    }
+  ],
   "engines": {
     "orca": ">=1.4.248"
   },

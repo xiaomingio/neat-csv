@@ -39,6 +39,10 @@ interface OrcaFrameApi {
   readonly shell?: {
     openExternal(url: string): Promise<{ opened: boolean }>;
   };
+  readonly storage?: {
+    get(key: string): Promise<unknown>;
+    set(key: string, value: unknown): Promise<void>;
+  };
 }
 
 const VIEW_STATE_MAX_CHARS = 16_384;
@@ -67,6 +71,10 @@ export class OrcaBridge {
 
   get readOnly(): boolean {
     return this.session?.readOnly ?? false;
+  }
+
+  get storage(): OrcaFrameApi['storage'] {
+    return this.orca?.storage;
   }
 
   get locale(): Language {
