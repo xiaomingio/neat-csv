@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Include plugin icon (`assets/icon.png`) in Orca plugin manifest and release bundle.
+- Add unified `deploy`, `deploy:vscode`, and `deploy:orca` release scripts.
+
 ## 0.2.0
 
 - Add dual-host Orca plugin support (`build/orca/`) alongside VS Code (`build/vscode/`), with persistent preferences via `orca.storage` (`storage:own`).
